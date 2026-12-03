@@ -160,7 +160,7 @@ public data class DeviceInfo(public val name: String, public val platform: Strin
 
 /**
  * 실행 중인 앱이다(명세 1절 · ADR-0049) — 배포 대상(`target`, 업데이트 확인의 `target`과 같은 값 — [DistributionTarget])과
- * 콘솔에 업로드한 버전 문자열. 세션 획득에 싣는다. 업데이트 제공 기한이 있는 영구 이용권은 이 값이 없으면 획득이
+ * 콘솔에 업로드한 버전 문자열. 세션 획득에 싣는다. 업데이트 제공 기한이 있는 1회 구매 이용권은 이 값이 없으면 획득이
  * `ENTITLEMENT_VERSION_NOT_COVERED`로 거절된다.
  */
 public data class AppInfo(public val target: String, public val version: String)
@@ -225,10 +225,14 @@ internal constructor(
 
     /** `Stopped`에서만 의미가 있다(8.2절). */
     public fun start() {
+        val started =
+            synchronized(lock) { if (current == SessionState.Stopped) run else null } ?: return
+        // 난수 포트는 잠금 밖에서 부른다(명세 2절) — 포트가 다른 스레드에서 `state`를 기다려도 멈추지 않게
+        val id = api.ports.random.uuid()
         synchronized(lock) {
-            if (current != SessionState.Stopped) return
+            if (current != SessionState.Stopped || run != started) return // 그 사이 다른 start가 먼저 시작했다
             run++
-            instance = api.ports.random.uuid()
+            instance = id
         }
         beginAcquire(false, null)
     }
@@ -318,7 +322,15 @@ internal constructor(
                 current = next
                 listeners.values.toList()
             }
-        for (listener in targets) listener.onState(next)
+        for (listener in targets) {
+            // 구독자가 던져도 상태 기계 · 다른 구독자는 그대로다(명세 8.8) — 예전에는 응답 처리 안에서 던지면 PROTOCOL_ERROR로 바뀌어 정상 세션을
+            // 잠그거나, 유예 중 오프라인 만료 예약을 건너뛰었다
+            try {
+                listener.onState(next)
+            } catch (_: Exception) {
+                api.ports.logger.warn("세션 상태 구독자가 던졌다")
+            }
+        }
     }
 
     private fun live(run: Long): Boolean = synchronized(lock) { this.run == run }
@@ -342,7 +354,8 @@ internal constructor(
         after(0) { acquire(run, force, key, 0) }
     }
 
-    private fun fingerprintHash(): String {
+    /** 한 실행 동안 하나인 지문 해시(명세 10절). 시험이 동시 호출을 확인하려고 부른다. */
+    internal fun fingerprintHash(): String {
         synchronized(lock) { fingerprint }
             ?.let {
                 return it
@@ -361,18 +374,30 @@ internal constructor(
             .getOrNull()
             ?.trim()
             ?.takeIf { it.isNotEmpty() }
-        val value =
-            source
-                ?: synchronized(lock) {
-                    fallback
-                        ?: ports.random.uuid().also {
-                            ports.logger.warn(
-                                "기기 지문 출처를 읽지 못해 이번 실행 동안만 쓰는 ID를 쓴다 — 출처 포트를 준다(명세 10절)"
-                            )
-                            fallback = it
-                        }
-                }
+        val value = source ?: fallbackSource()
         return sha256Hex((value + Rules.FINGERPRINT_SALT).toByteArray(Charsets.UTF_8))
+    }
+
+    /**
+     * 실행 동안만 쓰는 ID(명세 10절). 난수 · 로거 포트는 잠금 밖에서 부른다(명세 2절) — 로거가 다른 스레드에서 `state`를 기다려도 멈추지 않게. 물러날
+     * ID는 미리 구하고 잠금 안에서는 채택만 한다
+     */
+    private fun fallbackSource(): String {
+        val ports = api.ports
+        val candidate = synchronized(lock) { fallback } ?: ports.random.uuid()
+        var first = false
+        val adopted =
+            synchronized(lock) {
+                fallback
+                    ?: candidate.also { // 동시에 물러났으면 먼저 채택한 ID 하나만 쓴다
+                        fallback = it
+                        first = true
+                    }
+            }
+        if (first) {
+            ports.logger.warn("기기 지문 출처를 읽지 못해 이번 실행 동안만 쓰는 ID를 쓴다 — 출처 포트를 준다(명세 10절)")
+        }
+        return adopted
     }
 
     /** 8.2절. 일시적 실패의 재시도는 같은 키. 설정에 `app`이 있으면 본문에 싣는다(인수 · 재획득도 같다). */

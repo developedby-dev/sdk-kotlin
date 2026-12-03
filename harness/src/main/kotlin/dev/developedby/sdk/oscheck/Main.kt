@@ -11,6 +11,7 @@ package dev.developedby.sdk.oscheck
 import dev.developedby.sdk.CredentialRecord
 import dev.developedby.sdk.LogSink
 import dev.developedby.sdk.OsPorts
+import dev.developedby.sdk.Rules
 import java.io.File
 import java.io.FileDescriptor
 import java.io.FileOutputStream
@@ -65,7 +66,12 @@ private fun run(): Int {
     val logger = Warnings()
     val store = OsPorts.defaultCredentialStore(APP, ACCOUNT, logger)
     val record =
-        CredentialRecord(1, "rt_node_test_00000000001", "entitlement.read", "2026-10-06T13:00:00Z")
+        CredentialRecord(
+            Rules.STORAGE_RECORD_VERSION,
+            "rt_node_test_00000000001",
+            "entitlement.read",
+            "2026-10-06T13:00:00Z",
+        )
     val rotated = record.copy(refreshToken = "rt_keychain_rotated_000001")
     try {
         store.clear()

@@ -17,15 +17,15 @@ public class LicenseClient(private val config: Config) {
         public val device: DeviceInfo? = null,
         public val ports: Ports = Ports(),
         /**
-         * 실행 중인 앱의 배포 대상 · 버전이다 — 세션을 쓰면 넣는다(명세 1절 · ADR-0049). 업데이트 제공 기한이 있는 영구 이용권은 이 값이 없으면 세션
-         * 획득이 `ENTITLEMENT_VERSION_NOT_COVERED`로 거절된다.
+         * 실행 중인 앱의 배포 대상 · 버전이다 — 세션을 쓰면 넣는다(명세 1절 · ADR-0049). 업데이트 제공 기한이 있는 1회 구매 이용권은 이 값이 없으면
+         * 세션 획득이 `ENTITLEMENT_VERSION_NOT_COVERED`로 거절된다.
          */
         public val app: AppInfo? = null,
     )
 
     public companion object {
         /** User-Agent(`bydev-kotlin/<판>`)에 실린다. */
-        public const val SDK_VERSION: String = "1.0.0"
+        public const val SDK_VERSION: String = "1.0.1"
         internal const val USER_AGENT: String = "bydev-kotlin/$SDK_VERSION"
     }
 

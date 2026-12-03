@@ -206,7 +206,12 @@ public object OsPorts {
         val o = text?.let(JsonValue::parse)?.obj ?: return null
         if (o["version"]?.number != Rules.STORAGE_RECORD_VERSION.toDouble()) return null
         val token = o["refreshToken"]?.string?.takeIf { it.isNotEmpty() } ?: return null
-        return CredentialRecord(1, token, o["scope"]?.string ?: "", o["savedAt"]?.string ?: "")
+        return CredentialRecord(
+            Rules.STORAGE_RECORD_VERSION,
+            token,
+            o["scope"]?.string ?: "",
+            o["savedAt"]?.string ?: "",
+        )
     }
 
     internal fun writeRecord(r: CredentialRecord): String =

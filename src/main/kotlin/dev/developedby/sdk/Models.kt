@@ -16,7 +16,7 @@ public interface BydevModel {
 
 private fun str(s: String) = JsonValue.Str(s)
 
-/** 기간이다. `type`을 먼저 분기한다 — 영구(`PERPETUAL`)는 잔여 필드가 null이다. */
+/** 기간이다. `type`을 먼저 분기한다 — 1회 구매(`PERPETUAL`)는 잔여 필드가 null이다. */
 public data class EntitlementTerm(
     public val type: String,
     public val expiresAt: String?,

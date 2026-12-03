@@ -6,7 +6,7 @@ package dev.developedby.sdk
 
 /** 이 SDK가 따르는 동작 명세 판. */
 public object Spec {
-    public const val VERSION: String = "1.2.0"
+    public const val VERSION: String = "1.2.2"
     public const val DEVICE_CODE_GRANT_TYPE: String = "urn:ietf:params:oauth:grant-type:device_code"
 }
 
@@ -38,6 +38,7 @@ public object Codes {
     public const val TEST_MODE_ONLY: String = "TEST_MODE_ONLY"
     public const val INTERNAL_ERROR: String = "INTERNAL_ERROR"
     public const val ENTITLEMENT_VERSION_NOT_COVERED: String = "ENTITLEMENT_VERSION_NOT_COVERED"
+    public const val APP_VERSION_BLOCKED: String = "APP_VERSION_BLOCKED"
     public const val NETWORK_ERROR: String = "NETWORK_ERROR"
     public const val PROTOCOL_ERROR: String = "PROTOCOL_ERROR"
     public const val STORAGE_FAILED: String = "STORAGE_FAILED"
@@ -79,6 +80,7 @@ public object Codes {
         "TEST_MODE_ONLY" to 403,
         "INTERNAL_ERROR" to 500,
         "ENTITLEMENT_VERSION_NOT_COVERED" to 403,
+        "APP_VERSION_BLOCKED" to 403,
     )
 
     /** SDK가 만드는 에러 코드. */
@@ -243,7 +245,7 @@ public object Routes {
 
 /** 규칙 (sdks/spec/rules.json). */
 public object Rules {
-    public const val SPEC_VERSION: String = "1.2.0"
+    public const val SPEC_VERSION: String = "1.2.2"
     public const val API: String = "v1"
     @JvmField
     public val USER_AGENT_LANGUAGES: List<String> = listOf("typescript", "dotnet", "swift", "kotlin", "python", "go", "rust", "c")

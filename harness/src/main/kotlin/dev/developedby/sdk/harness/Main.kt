@@ -61,6 +61,8 @@ private object H {
     var failClear = false
     /** set fingerprint.fail — 지문 출처를 읽지 못한다(하네스 규약 2절) */
     var failFingerprint = false
+    /** set listener.fail — 먼저 단 구독자가 알림마다 던진다(명세 8.8) */
+    var failListener = false
     var client: LicenseClient? = null
     var login: LoginAttempt? = null
 
@@ -406,6 +408,10 @@ private fun initialize(message: Map<String, JsonValue>) {
         } catch (e: BydevException) {
             H.fatal("LicenseClient: $e")
         }
+    // 기록하는 구독자보다 먼저 단다 — 이 구독자가 던져도 상태 기계와 뒤의 구독자는 그대로여야 한다 (명세 8.8)
+    client.session().subscribe { _ ->
+        if (H.failListener) throw IllegalStateException("구독자 실패(시험)")
+    }
     client.session().subscribe { state ->
         H.emit(
             mapOf(
@@ -492,6 +498,7 @@ public fun main() {
                         "storage.failSave" -> H.failSave = value
                         "storage.failClear" -> H.failClear = value
                         "fingerprint.fail" -> H.failFingerprint = value
+                        "listener.fail" -> H.failListener = value
                     }
                 }
                 settle()

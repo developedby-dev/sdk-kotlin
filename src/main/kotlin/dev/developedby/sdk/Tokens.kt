@@ -23,7 +23,12 @@ internal class TokenManager(val api: Api, private val clientId: String) {
         access = null
         val ports = api.ports
         val record =
-            CredentialRecord(1, set.refreshToken, set.scope, IsoTime.format(ports.clock.nowMs()))
+            CredentialRecord(
+                Rules.STORAGE_RECORD_VERSION,
+                set.refreshToken,
+                set.scope,
+                IsoTime.format(ports.clock.nowMs()),
+            )
         try {
             ports.store.save(record)
         } catch (e: Exception) {
@@ -102,7 +107,14 @@ internal class TokenManager(val api: Api, private val clientId: String) {
 
     /** 7절 — 폐기 요청은 한 번, 결과와 상관없이 지운다. 서버가 폐기했는지를 돌려준다. */
     fun logout(): Boolean {
-        val record = load()
+        // 읽기 실패로 멈추면 clear()가 돌지 않아 이 기기에 로그인이 남는다 — 폐기할 토큰을 모를 뿐 지우기는 한다(7절, 1.2.2)
+        val record =
+            try {
+                load()
+            } catch (_: BydevException) {
+                api.ports.logger.warn("로그인 기록을 읽지 못해 서버 폐기 없이 이 기기의 기록을 지운다")
+                null
+            }
         var revoked = false
         if (record != null) {
             val doc = runCatching { api.discovery() }.getOrNull()
