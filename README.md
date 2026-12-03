@@ -16,7 +16,7 @@ HTTP는 `java.net.http`, Ed25519는 JDK 기능을 쓰고, JSON은 SDK가 직접 
 | 운영체제 | Windows, macOS, Linux |
 
 Maven 좌표는 `dev.developedby:bydev-sdk`이고, 패키지는 `dev.developedby.sdk`입니다. Maven Central에서 받습니다
-(Gradle `implementation("dev.developedby:bydev-sdk:1.0.0")`).
+(Gradle `implementation("dev.developedby:bydev-sdk:1.0.1")`).
 
 ## 빠른 시작 (Kotlin)
 
